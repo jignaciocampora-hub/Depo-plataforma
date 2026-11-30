@@ -295,6 +295,7 @@ const ZONAS = ["Cabeza", "Cuello", "Hombro", "Brazo", "Codo", "Muñeca/Mano", "C
 
 /* ---------- Estado global ---------- */
 const ST = { user: null, perfil: null, club: null, jug: [], jugMap: {}, estado: {}, vista: "inicio", arg: null };
+const importada = x => !!(x && x.observaciones && x.observaciones.startsWith("Importada"));
 const esStaff = () => ST.perfil && ST.perfil.rol !== "jugador";
 const puede = (...r) => ST.perfil && (ST.perfil.rol === "admin" || r.includes(ST.perfil.rol));
 const nomJ = id => { const j = ST.jugMap[id]; return j ? j.nombre + " " + j.apellido : "—"; };
@@ -475,8 +476,8 @@ async function recargarJugadores() {
 /* Estado de cada jugador: Lesionado (lesión sin alta médica), Recuperación (etapa kinésica ≥ 4), Disponible */
 async function recargarEstado() {
   const [les, altas, kine] = await Promise.all([
-    q(sb.from("lesiones").select("id,jugador_id,fecha,zona,tipo,gravedad,contexto,dias_estimados,regreso_estimado").order("fecha", { ascending: false })),
-    q(sb.from("altas").select("lesion_id,tipo,fecha,jugador_id")),
+    q(sb.from("lesiones").select("id,jugador_id,fecha,zona,tipo,gravedad,contexto,dias_estimados,regreso_estimado,observaciones").order("fecha", { ascending: false })),
+    q(sb.from("altas").select("lesion_id,tipo,fecha,jugador_id,observaciones")),
     q(sb.from("kine_sesiones").select("lesion_id,etapa,fecha").order("fecha", { ascending: false }))
   ]);
   const altaMed = new Set(altas.filter(a => a.tipo === "Medica" && a.lesion_id).map(a => a.lesion_id));
@@ -662,7 +663,7 @@ async function fichaJugador(v, id, propio) {
    ${propio && !wHoy ? `<div class="card" style="border-color:#ec4899"><h2>Wellness de hoy <small>Todavía no lo completaste</small></h2><button class="btn pri" onclick="ir('well')">Completar ahora</button></div>` : ""}
    <section class="grid2">
     <div class="card"><h2>Lesiones y altas</h2>
-     ${tabla([["Fecha"], ["Lesión"], ["Ocurrió en"], ["Regreso est."], ["Alta"]], les.map(l => { const al = altaDe(l.id); const am = al.find(a => a.tipo === "Medica"), ak = al.find(a => a.tipo === "Kinesiologica"); return `<tr><td>${fd(l.fecha)}</td><td><b>${esc(l.zona)}</b><br><small class="muted">${esc(l.tipo)}${l.gravedad ? " · " + esc(l.gravedad) : ""}</small></td><td>${esc(l.contexto)}</td><td>${fd(l.regreso_estimado)}</td><td>${am ? `<span class="tag" style="--c:var(--verde)">Médica ${fdc(am.fecha)}</span>` : ak ? `<span class="tag" style="--c:#8b5cf6">Kine ${fdc(ak.fecha)}</span>` : `<span class="tag" style="--c:var(--rojo)">Activa</span>`}</td></tr>`; }), "Sin lesiones registradas.")}
+     ${tabla([["Fecha"], ["Lesión"], ["Ocurrió en"], ["Regreso est."], ["Alta"]], les.map(l => { const al = altaDe(l.id); const am = al.find(a => a.tipo === "Medica"), ak = al.find(a => a.tipo === "Kinesiologica"); return `<tr><td>${fd(l.fecha)}</td><td><b>${esc(l.zona)}</b><br><small class="muted">${esc(l.tipo)}${l.gravedad ? " · " + esc(l.gravedad) : ""}</small></td><td>${esc(l.contexto)}</td><td>${fd(l.regreso_estimado)}</td><td>${am && importada(am) ? `<span class="tag" style="--c:var(--txt2)">Historial</span>` : am ? `<span class="tag" style="--c:var(--verde)">Médica ${fdc(am.fecha)}</span>` : ak ? `<span class="tag" style="--c:#8b5cf6">Kine ${fdc(ak.fecha)}</span>` : `<span class="tag" style="--c:var(--rojo)">Activa</span>`}</td></tr>`; }), "Sin lesiones registradas.")}
     </div>
     <div class="card"><h2>Rehabilitación <small>Últimas sesiones</small></h2>
      ${tabla([["Fecha"], ["Etapa"], ["Tratamiento"]], kine.map(k => `<tr><td>${fd(k.fecha)}</td><td>${k.etapa ? `<span class="tag" style="--c:#8b5cf6">${k.etapa} · ${ETAPAS[k.etapa - 1]}</span>` : "—"}</td><td style="white-space:normal">${esc(k.tratamiento || "")}</td></tr>`), "Sin sesiones de kinesiología.")}
@@ -706,8 +707,8 @@ VISTAS.medica = async v => {
   const anio = hoy().slice(0, 4), lesAnio = ST.les.filter(l => l.fecha.startsWith(anio));
   const zonas = {}; lesAnio.forEach(l => zonas[l.zona] = (zonas[l.zona] || 0) + 1);
   const zs = Object.entries(zonas).sort((a, b) => b[1] - a[1]);
-  const diasPerd = lesAnio.reduce((a, l) => { const am = ST.altas.find(x => x.lesion_id === l.id && x.tipo === "Medica"); return a + (am ? Math.max(0, diasEntre(l.fecha, am.fecha)) : Math.max(0, diasEntre(l.fecha, hoy()))); }, 0);
-  const altasMed = ST.altas.filter(a => a.tipo === "Medica").sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 6);
+  const diasPerd = lesAnio.reduce((a, l) => { const am = ST.altas.find(x => x.lesion_id === l.id && x.tipo === "Medica"); if (importada(am)) return a; return a + (am ? Math.max(0, diasEntre(l.fecha, am.fecha)) : Math.max(0, diasEntre(l.fecha, hoy()))); }, 0);
+  const altasMed = ST.altas.filter(a => a.tipo === "Medica" && !importada(a)).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 6);
   // Hidratación: último evento cargado
   const evs = [...new Set(hid.map(h => h.fecha + "|" + (h.evento || "")))];
   const evSel = evs.includes(ST._evHid) ? ST._evHid : evs[0];
@@ -718,8 +719,8 @@ VISTAS.medica = async v => {
    <section class="kpis">
     ${kpi("Lesiones activas", ST.activas.length, `${ST.activas.filter(l => l.contexto === "Partido").length} en partido · ${ST.activas.filter(l => l.contexto === "Entrenamiento").length} en entrenamiento`, "#ED2939")}
     ${kpi("Lesiones " + anio, lesAnio.length, `${lesAnio.filter(l => l.contexto === "Partido").length} en partido`, "#f97316")}
-    ${kpi("Días perdidos " + anio, n0(diasPerd), "suma de días fuera", "#4f7dff")}
-    ${kpi("Altas médicas", ST.altas.filter(a => a.tipo === "Medica" && a.fecha.startsWith(anio)).length, "en " + anio, "var(--verde)")}
+    ${kpi("Días perdidos " + anio, n0(diasPerd), "de lesiones con alta en la plataforma", "#4f7dff")}
+    ${kpi("Altas médicas", ST.altas.filter(a => a.tipo === "Medica" && !importada(a) && a.fecha.startsWith(anio)).length, "en " + anio, "var(--verde)")}
    </section>
    <div class="card"><h2>Lesiones activas <small>Ordenadas por regreso estimado</small></h2>
     ${tabla([["Jugador"], ["Zona"], ["Tipo de lesión"], ["Ocurrió en"], ["Fecha"], ["Días est.", "num"], ["Regreso est."], ["Gravedad"], [""]],
