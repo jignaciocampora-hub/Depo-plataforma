@@ -34,7 +34,7 @@ self.addEventListener("notificationclick", e => {
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const w of wins) {
-      if (w.url.startsWith(self.registration.scope)) { await w.focus(); w.postMessage({ tipo: "abrir" }); return; }
+      if (w.url.startsWith(self.registration.scope)) { await w.focus(); w.postMessage({ tipo: "abrir", url }); return; }
     }
     await self.clients.openWindow(url);
   })());

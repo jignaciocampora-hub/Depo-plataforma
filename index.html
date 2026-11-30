@@ -466,7 +466,7 @@ async function iniciar() {
     const h = location.hash.slice(1).split("/");
     ir(h[0] || "inicio", h[1]);
     clearInterval(ST._bdgT); ST._bdgT = setInterval(actualizarBadge, 60000);
-    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.tipo === "abrir") ir("mensajes"); });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.tipo === "abrir") ir(((e.data.url || "").split("#")[1]) || "mensajes"); });
   } catch (e) { document.getElementById("app").innerHTML = `<div class="carga">No se pudo cargar la plataforma: ${esc(e.message)}<br><br><button class="btn" onclick="location.reload()">Reintentar</button> <button class="btn" onclick="salir()">Cerrar sesión</button></div><div id="toast"></div>`; }
 }
 async function recargarJugadores() {
