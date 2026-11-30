@@ -212,6 +212,8 @@ tr.click{cursor:pointer}
 .push-card{border-color:color-mix(in srgb,#14b8a6 45%,var(--borde))}
 .push-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 @media(max-width:900px){.leidos{grid-template-columns:1fr}}
+
+.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:16px;letter-spacing:3px;color:var(--txt);background:var(--panel2);border:1px dashed var(--borde);border-radius:8px;padding:2px 8px;display:inline-block;margin-top:4px}
 </style>
 </head>
 <body>
@@ -373,8 +375,9 @@ function pantallaLogin(modo = "login", msg = "") {
       <button class="btn pri full">Ingresar</button><div class="msg" id="lmsg">${esc(msg)}</div></form>
       <div style="display:flex;justify-content:space-between"><button class="link" onclick="pantallaLogin('registro')">Crear mi cuenta</button><button class="link" onclick="pantallaLogin('olvido')">Olvidé mi contraseña</button></div>` :
       modo === "registro" ? `
-      <form id="rf"><p class="muted" style="margin-bottom:12px">Usá el <b>mismo email que le diste al club</b>. Te vamos a mandar un email para confirmarlo.</p>
-      <label class="f">Email<input name="email" type="email" required autocomplete="username"></label>
+      <form id="rf"><p class="muted" style="margin-bottom:12px">Necesitás el <b>código de acceso</b> que te pasó el staff del club.</p>
+      <label class="f">Código de acceso<input name="codigo" required autocomplete="off" maxlength="12" placeholder="Ej: K7M4QX" style="text-transform:uppercase;letter-spacing:2px;font-weight:700"></label>
+      <label class="f">Tu email<input name="email" type="email" required autocomplete="username"></label>
       <label class="f">Contraseña (mínimo 8 caracteres)<input name="p1" type="password" minlength="8" required autocomplete="new-password"></label>
       <label class="f">Repetir contraseña<input name="p2" type="password" minlength="8" required autocomplete="new-password"></label>
       <button class="btn pri full">Crear mi cuenta</button><div class="msg" id="lmsg"></div></form>
@@ -398,9 +401,14 @@ function pantallaLogin(modo = "login", msg = "") {
   if (modo === "registro") $("#rf").onsubmit = async e => {
     e.preventDefault(); const f = e.target;
     if (f.p1.value !== f.p2.value) return lm(["Las contraseñas no coinciden.", "err"]);
+    const codigo = f.codigo.value.trim().toUpperCase();
     lm(["Creando tu cuenta…"]);
+    try { localStorage.setItem("depo_codigo", codigo); } catch (er) { }
     const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.p1.value, options: { emailRedirectTo: location.origin + location.pathname } });
-    if (error) return lm([traducir(error.message), "err"]);
+    if (error) {
+      if (/already registered|already exists/i.test(error.message)) return lm(["Ese email ya tiene una cuenta. Volvé a “Ingresar” con tu contraseña: te va a pedir el código ahí.", "err"]);
+      return lm([traducir(error.message), "err"]);
+    }
     if (data.session) return iniciar();
     f.innerHTML = `<p style="line-height:1.6">📧 <b>Revisá tu email</b> (${esc(f.email.value)}).<br>Te mandamos un enlace para confirmar tu cuenta. Tocalo y vas a entrar a la plataforma.<br><br><span class="muted">Si no llega en unos minutos, fijate en la carpeta de spam o promociones.</span></p>`;
   };
@@ -442,8 +450,15 @@ async function iniciar() {
   try {
     let pf = await q(sb.from("perfiles").select("*").eq("id", ST.user.id).maybeSingle());
     let motivo = null;
-    if (!pf) {
-      // Jugador que se registró solo: se vincula por el email cargado en el plantel
+    let codigoPend = null; try { codigoPend = localStorage.getItem("depo_codigo"); } catch (er) { }
+    if (!pf && codigoPend) {
+      const { data: r } = await sb.rpc("canjear_codigo", { p_codigo: codigoPend });
+      try { localStorage.removeItem("depo_codigo"); } catch (er) { }
+      if (r === "ok" || r === "ya_vinculado") pf = await q(sb.from("perfiles").select("*").eq("id", ST.user.id).maybeSingle());
+      else motivo = r;
+    }
+    if (!pf && !motivo) {
+      // Jugador cuyo email está cargado en el plantel
       const { data: r, error } = await sb.rpc("vincularme");
       motivo = error ? "error" : r;
       if (r === "ok") pf = await q(sb.from("perfiles").select("*").eq("id", ST.user.id).maybeSingle());
@@ -453,9 +468,21 @@ async function iniciar() {
         no_esta_en_plantel: "Tu email no está cargado en el plantel del club. Pedile al preparador físico que cargue este email en tu ficha y después tocá “Reintentar”.",
         email_repetido: "Tu email aparece en más de un jugador del plantel. Avisale al preparador físico para que lo corrija.",
         jugador_ya_tiene_usuario: "Ese jugador ya tiene otra cuenta asociada. Avisale al preparador físico.",
-        sin_confirmar: "Todavía no confirmaste tu email. Revisá tu casilla y tocá el enlace que te mandamos."
-      }[motivo] || "Tu usuario todavía no tiene un rol asignado en la plataforma. Pedile al administrador que te lo asigne.";
-      document.getElementById("app").innerHTML = `<div class="login"><div class="box"><div class="brand">${FLAG}<div><h1>Usuario sin acceso</h1><p>${esc(ST.user.email)}</p></div></div><p class="muted" style="line-height:1.6">${esc(txt)}</p><br><button class="btn pri full" onclick="iniciar()">Reintentar</button><br><br><button class="btn full" onclick="salir()">Cerrar sesión</button></div></div><div id="toast"></div>`;
+        sin_confirmar: "Todavía no confirmaste tu email. Revisá tu casilla y tocá el enlace que te mandamos.",
+        codigo_invalido: "Ese código no es válido o ya se usó. Revisalo o pedile uno nuevo al staff."
+      }[motivo] || "Ingresá el código de acceso que te pasó el staff del club.";
+      document.getElementById("app").innerHTML = `<div class="login"><div class="box"><div class="brand">${FLAG}<div><h1>Activá tu acceso</h1><p>${esc(ST.user.email)}</p></div></div>
+        <p class="muted" style="line-height:1.6;margin-bottom:12px">${esc(txt)}</p>
+        <form id="cdf"><label class="f">Código de acceso<input name="codigo" required autocomplete="off" maxlength="12" placeholder="Ej: K7M4QX" style="text-transform:uppercase;letter-spacing:2px;font-weight:700"></label>
+        <button class="btn pri full">Activar</button><div class="msg err" id="cdmsg"></div></form>
+        <br><button class="btn full" onclick="salir()">Cerrar sesión</button></div></div><div id="toast"></div>`;
+      $("#cdf").onsubmit = async e => {
+        e.preventDefault();
+        const { data: r, error } = await sb.rpc("canjear_codigo", { p_codigo: e.target.codigo.value });
+        if (error) return $("#cdmsg").textContent = traducir(error.message);
+        if (r === "ok" || r === "ya_vinculado") return iniciar();
+        $("#cdmsg").textContent = { codigo_invalido: "Código inválido o ya usado.", jugador_ya_tiene_usuario: "Ese jugador ya tiene una cuenta. Avisale al staff." }[r] || "No se pudo activar (" + r + ").";
+      };
       return;
     }
     ST.perfil = pf;
@@ -1192,24 +1219,59 @@ async function wellnessJugador(v) {
 /* ---------- ADMINISTRACIÓN ---------- */
 VISTAS.admin = async v => {
   encabezado("admin", "Administración", "Usuarios, roles y accesos", `<button class="btn pri" onclick="formRol()">+ Asignar rol</button>`);
-  const per = await q(sb.from("perfiles").select("*").order("rol").order("nombre"));
+  const [per, inv] = await Promise.all([
+    q(sb.from("perfiles").select("*").order("rol").order("nombre")),
+    q(sb.from("invitaciones").select("*").is("usado_por", null).order("rol").order("nombre"))
+  ]);
   const conUsuario = new Set(per.filter(p => p.jugador_id).map(p => p.jugador_id));
+  const conCodigo = new Set(inv.filter(i => i.jugador_id).map(i => i.jugador_id));
   const sinU = ST.jug.filter(j => j.activo && !conUsuario.has(j.id));
+  const sinNada = sinU.filter(j => !conCodigo.has(j.id)).length;
+  ST._inv = inv;
+  const filtro = ST._fInv || "";
+  window._fi = t => { ST._fInv = t; document.querySelectorAll(".inv-row").forEach(r => r.style.display = r.dataset.n.includes(norm(t)) ? "" : "none"); };
   v.innerHTML = `
-   <div class="card"><h2>Cómo dar acceso a alguien</h2>
-    <p class="muted" style="line-height:1.7"><b>Jugadores:</b> cargá su email en el Plantel. Después cada uno entra al link de la plataforma, toca <b>Crear mi cuenta</b> con ese mismo email y confirma el email que le llega. Queda vinculado solo a su ficha.<br>
-    <b>Staff:</b> que se registre igual con <b>Crear mi cuenta</b> (va a ver “Usuario sin acceso”), y después vos tocás <b>+ Asignar rol</b> con su email y elegís médico, kinesiólogo, nutricionista o preparador físico.<br>
-    También podés crear usuarios a mano en Supabase: <b>Authentication → Users → Add user</b>.</p>
+   <div class="card"><h2>Códigos de acceso <small>${inv.length} pendientes de usar</small>
+     <span style="display:flex;gap:8px;flex-wrap:wrap">${inv.length ? `<button class="btn sm" onclick="copiarListaCodigos()">Copiar lista</button>` : ""}<button class="btn sm" onclick="codigoStaff()">+ Código para staff</button><button class="btn sm pri" onclick="generarCodigos()" ${sinNada ? "" : "disabled"}>Generar para ${sinNada} jugadores</button></span></h2>
+    <p class="muted" style="line-height:1.6;margin-bottom:12px">Mandale a cada uno <b>su</b> código por WhatsApp (es personal y sirve una sola vez). Con el código entra a la plataforma, toca <b>Crear mi cuenta</b> y queda con su rol al instante, sin mail de confirmación.</p>
+    ${inv.length ? `<input placeholder="Buscar…" value="${esc(filtro)}" oninput="_fi(this.value)" style="margin-bottom:10px">
+     <div style="max-height:420px;overflow:auto">${inv.map(i => `<div class="row inv-row" data-n="${esc(norm(i.nombre))}" style="${filtro && !norm(i.nombre).includes(norm(filtro)) ? "display:none" : ""}"><div><b>${esc(i.nombre)}</b> <small class="muted">${esc(ROLES[i.rol])}</small><br><span class="codigo">${esc(i.codigo)}</span></div>
+      <div style="display:flex;gap:6px"><button class="btn sm" onclick="copiarCodigo('${i.codigo}')">Copiar</button><a class="btn sm az" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoInvitacion(i))}">WhatsApp</a></div></div>`).join("")}</div>` : `<div class="vacio">No hay códigos pendientes.${sinNada ? " Tocá “Generar” para crearlos." : ""}</div>`}
    </div>
    <section class="grid">
     <div class="card"><h2>Usuarios con acceso <small>${per.length}</small></h2>
      ${tabla([["Nombre"], ["Email", "hide-m"], ["Rol"], ["Jugador"], [""]], per.map(p => `<tr><td><b>${esc(p.nombre)}</b></td><td class="hide-m muted">${esc(p.email || "")}</td><td><span class="tag" style="--c:${p.rol === "jugador" ? "#4f7dff" : p.rol === "admin" ? "#64748b" : "#16a34a"}">${esc(ROLES[p.rol])}</span></td><td>${p.jugador_id ? esc(nomJ(p.jugador_id)) : ""}</td><td>${p.id !== ST.user.id && p.email ? `<button class="btn sm" onclick="formRol('${esc(p.email)}','${esc(p.nombre)}','${p.rol}','${p.jugador_id || ""}')">Cambiar</button>` : ""}</td></tr>`))}
     </div>
     <div class="card"><h2>Jugadores sin usuario <small>${sinU.length}</small></h2>
-     ${sinU.length ? sinU.map(j => `<div class="row"><div><b>${esc(j.nombre + " " + j.apellido)}</b><br><small>${esc(j.email || "Sin email cargado")}</small></div>${j.email ? `<button class="btn sm" onclick="formRol('${esc(j.email)}','${esc(j.nombre + " " + j.apellido)}','jugador','${j.id}')">Asignar</button>` : ""}</div>`).join("") : `<div class="vacio">Todos los jugadores tienen usuario.</div>`}
+     ${sinU.length ? `<div style="max-height:420px;overflow:auto">${sinU.map(j => `<div class="row"><div><b>${esc(j.nombre + " " + j.apellido)}</b><br><small>${conCodigo.has(j.id) ? "Tiene código, todavía no lo usó" : "Sin código"}</small></div><button class="btn sm" onclick="nuevoCodigoJugador('${j.id}')">${conCodigo.has(j.id) ? "Nuevo código" : "Crear código"}</button></div>`).join("")}</div>` : `<div class="vacio">Todos los jugadores tienen usuario.</div>`}
     </div>
    </section>`;
 };
+const URL_APP = () => location.origin + location.pathname;
+const textoInvitacion = i => `¡Hola ${i.nombre.split(" ")[0]}! Ya podés entrar a la plataforma de DEPO 🐓🔴\n\n1) Abrí ${URL_APP()}\n2) Tocá "Crear mi cuenta"\n3) Poné este código: *${i.codigo}*, tu email y una contraseña\n\nDespués instalá la app en el celular y activá las notificaciones 🔔`;
+async function copiar(t) { try { await navigator.clipboard.writeText(t); toast("Copiado ✓"); } catch (e) { window.prompt("Copiá el texto:", t); } }
+function copiarCodigo(c) { const i = (ST._inv || []).find(x => x.codigo === c); copiar(i ? textoInvitacion(i) : c); }
+function copiarListaCodigos() { copiar((ST._inv || []).map(i => `${i.nombre} (${ROLES[i.rol]}): ${i.codigo}`).join("\n")); }
+async function generarCodigos() {
+  const { data, error } = await sb.rpc("generar_codigos_jugadores");
+  if (error) return toast(traducir(error.message), true);
+  toast(`${data} códigos generados ✓`); render();
+}
+async function nuevoCodigoJugador(jid) {
+  const j = ST.jugMap[jid];
+  const { error } = await sb.rpc("crear_invitacion", { p_nombre: j.nombre + " " + j.apellido, p_rol: "jugador", p_jugador: jid });
+  if (error) return toast(traducir(error.message), true);
+  toast("Código creado ✓"); render();
+}
+function codigoStaff() {
+  formulario("Código para staff", [
+    { k: "nombre", l: "Nombre", req: 1, w2: 1, ph: "Ej: Pancho Rubio" },
+    { k: "rol", l: "Rol", t: "sel", o: Object.entries(ROLES).filter(([k]) => k !== "jugador"), v: "entrenador", w2: 1 }
+  ], async d => {
+    const { error } = await sb.rpc("crear_invitacion", { p_nombre: d.nombre, p_rol: d.rol, p_jugador: null });
+    if (error) throw error;
+  }, "Crear código");
+}
 function formRol(email, nombre, rol, jid) {
   formulario("Asignar rol", [
     { k: "email", l: "Email del usuario (ya creado en Supabase)", t: "email", req: 1, v: email, w2: 1 },
