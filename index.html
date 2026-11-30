@@ -610,6 +610,46 @@ function editarJugador(id) {
     else await ins("jugadores", { ...d, club_id: ST.perfil.club_id });
     await recargarJugadores();
   });
+  // Solo el administrador ve el botón para eliminar
+  if (id && ST.perfil.rol === "admin") {
+    const acts = document.querySelector("#modal .acts");
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn"; b.style.cssText = "margin-right:auto;color:var(--rojo);border-color:var(--rojo)";
+    b.textContent = "🗑 Eliminar jugador"; b.onclick = () => eliminarJugador(id);
+    acts.prepend(b);
+  }
+}
+const TABLAS_JUGADOR = [["lesiones", "lesión", "lesiones"], ["altas", "alta", "altas"], ["kine_sesiones", "sesión de kinesiología", "sesiones de kinesiología"], ["hidratacion", "control de peso pre y post", "controles de peso pre y post"], ["antropometria", "medición antropométrica", "mediciones antropométricas"], ["nutricion_indicaciones", "indicación nutricional", "indicaciones nutricionales"], ["fuerza_tests", "test de fuerza", "tests de fuerza"], ["gps", "sesión de GPS", "sesiones de GPS"], ["wellness", "respuesta de wellness", "respuestas de wellness"]];
+async function eliminarJugador(id) {
+  if (ST.perfil.rol !== "admin") return;
+  const j = ST.jugMap[id], nombre = j.nombre + " " + j.apellido;
+  modal("Eliminar jugador", `<div class="carga">Revisando sus datos…</div>`);
+  const cuentas = await Promise.all(TABLAS_JUGADOR.map(async ([t]) => {
+    const { count } = await sb.from(t).select("id", { count: "exact", head: true }).eq("jugador_id", id); return count || 0;
+  }));
+  const { data: usr } = await sb.from("perfiles").select("id,email").eq("jugador_id", id);
+  const total = cuentas.reduce((a, b) => a + b, 0);
+  const lista = TABLAS_JUGADOR.map(([, s1, sn], i) => cuentas[i] ? `<li>${cuentas[i]} ${cuentas[i] === 1 ? s1 : sn}</li>` : "").join("");
+  modal("Eliminar jugador", `
+    <p style="line-height:1.6">Vas a eliminar a <b>${esc(nombre)}</b> de la plataforma.</p>
+    ${total ? `<div class="alerta" style="--c:var(--rojo);margin-top:12px"><div class="ic">!</div><div><b>También se ${total === 1 ? "borra 1 registro suyo" : `borran ${total} registros suyos`}:</b><ul style="margin:6px 0 0 18px;font-size:13px;line-height:1.6">${lista}</ul></div></div>` : `<p class="muted" style="margin-top:8px">No tiene datos cargados.</p>`}
+    ${usr && usr.length ? `<p class="muted" style="margin-top:8px">También se le quita el acceso a la plataforma (${esc(usr[0].email || "su usuario")}).</p>` : ""}
+    <p class="muted" style="margin-top:12px">Esto <b>no se puede deshacer</b>. Si el jugador solo dejó el club, mejor marcalo como <b>Inactivo</b>: así se guarda su historial.</p>
+    <label class="f" style="margin-top:14px">Para confirmar, escribí <b>ELIMINAR</b><input id="confEl" autocomplete="off"></label>
+    <div class="msg err" id="elmsg"></div>
+    <div class="acts"><button class="btn" onclick="cerrarModal();editarJugador('${id}')">Cancelar</button><button class="btn pri" id="elbtn" disabled>Eliminar definitivamente</button></div>`);
+  $("#confEl").oninput = e => $("#elbtn").disabled = e.target.value.trim().toUpperCase() !== "ELIMINAR";
+  $("#elbtn").onclick = async () => {
+    $("#elbtn").disabled = true; $("#elbtn").textContent = "Eliminando…";
+    try {
+      if (usr && usr.length) { const { error } = await sb.from("perfiles").delete().eq("jugador_id", id); if (error) throw error; }
+      const { error, count } = await sb.from("jugadores").delete({ count: "exact" }).eq("id", id);
+      if (error) throw error;
+      if (!count) throw new Error("No se pudo eliminar (sin permiso).");
+      cerrarModal(); toast(`${nombre} eliminado ✓`);
+      await recargarJugadores(); await recargarEstado(); ir("plantel");
+    } catch (e) { $("#elmsg").textContent = traducir(e.message); $("#elbtn").textContent = "Eliminar definitivamente"; }
+  };
 }
 function importarPlantel() {
   modal("Importar plantel", `<p class="muted" style="margin-bottom:10px">Pegá una fila por jugador, copiada de Excel o Google Sheets, con estas columnas en este orden:<br><b>Nombre · Apellido · Puesto · Grupo (Forwards/Backs) · Email</b>. Solo nombre y apellido son obligatorios.</p>
