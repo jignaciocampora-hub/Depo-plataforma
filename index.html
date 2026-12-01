@@ -214,6 +214,10 @@ tr.click{cursor:pointer}
 @media(max-width:900px){.leidos{grid-template-columns:1fr}}
 
 .codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:16px;letter-spacing:3px;color:var(--txt);background:var(--panel2);border:1px dashed var(--borde);border-radius:8px;padding:2px 8px;display:inline-block;margin-top:4px}
+
+.buscador{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.buscador input{max-width:420px;padding-left:36px;background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 fill=%27none%27 stroke=%27%239aa6bf%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2711%27 cy=%2711%27 r=%277%27/%3E%3Cpath d=%27m20 20-3.5-3.5%27/%3E%3C/svg%3E") no-repeat 12px center}
+.buscador span{white-space:nowrap;font-size:12px}
 </style>
 </head>
 <body>
@@ -297,6 +301,16 @@ const ZONAS = ["Cabeza", "Cuello", "Hombro", "Brazo", "Codo", "Muñeca/Mano", "C
 
 /* ---------- Estado global ---------- */
 const ST = { user: null, perfil: null, club: null, jug: [], jugMap: {}, estado: {}, vista: "inicio", arg: null };
+function buscador(sel, ph = "Buscar jugador…") {
+  const t = ST._busq || "";
+  setTimeout(() => filtrarBusq(sel, t), 0);
+  return `<div class="buscador"><input type="search" placeholder="${esc(ph)}" value="${esc(t)}" oninput="ST._busq=this.value;filtrarBusq('${sel}',this.value)"><span class="muted" data-busq-cnt></span></div>`;
+}
+function filtrarBusq(sel, t) {
+  const n = norm(t), els = document.querySelectorAll(sel); let vis = 0;
+  els.forEach(e => { const ok = !n || n.split(" ").every(w => (e.dataset.n || "").includes(w)); e.style.display = ok ? "" : "none"; if (ok) vis++; });
+  const c = document.querySelector("[data-busq-cnt]"); if (c) c.textContent = n ? `${vis} de ${els.length}` : "";
+}
 const importada = x => !!(x && x.observaciones && x.observaciones.startsWith("Importada"));
 const esStaff = () => ST.perfil && ST.perfil.rol !== "jugador";
 const puede = (...r) => ST.perfil && (ST.perfil.rol === "admin" || r.includes(ST.perfil.rol));
@@ -542,6 +556,7 @@ function armarLayout() {
 function ir(k, arg) {
   const ks = menu().map(m => m.k).concat(esStaff() ? ["ficha"] : []);
   if (!ks.includes(k)) k = "inicio";
+  if (k !== ST.vista) ST._busq = "";
   ST.vista = k; ST.arg = arg || null;
   history.replaceState(null, "", "#" + k + (arg ? "/" + arg : ""));
   document.querySelectorAll("[data-k]").forEach(a => a.classList.toggle("on", a.dataset.k === k || (k === "ficha" && a.dataset.k === "plantel")));
@@ -602,8 +617,8 @@ VISTAS.inicio = async v => {
    <section class="areas">${AREAS.map(a => `<div class="area" style="--a:${a.c}" onclick="ir('${a.k}')"><div class="logo-a">${ICON[a.k]}</div><b>${a.n}</b><small>${a.d}</small></div>`).join("")}</section>
    <section class="grid">
     <div class="card"><h2>Estado del plantel <small>Tocá un jugador para ver su ficha</small></h2>
-     <div class="filtros">${["Todos", "Forwards", "Backs", "Lesionado"].map(f => `<span class="chip ${f === fil ? "on" : ""}" onclick="_setFil('${f}')">${f === "Lesionado" ? "Lesionados" : f}</span>`).join("")}</div>
-     ${tabla([["Jugador"], ["Estado"], ["Lesión", "hide-m"]], lista.map(j => { const s = ST.estado[j.id]; return `<tr class="click" onclick="ir('ficha','${j.id}')"><td>${jugCell(j.id)}</td><td><span class="dot" style="--c:${EC[s.e]}">${s.e}</span></td><td class="hide-m muted">${s.l ? esc(s.l.zona + " · " + s.l.tipo) : ""}</td></tr>`; }), ST.jug.length ? "Ningún jugador con ese filtro." : "Todavía no hay jugadores. Cargalos desde Plantel.")}
+     ${buscador(".fila-est")}<div class="filtros">${["Todos", "Forwards", "Backs", "Lesionado"].map(f => `<span class="chip ${f === fil ? "on" : ""}" onclick="_setFil('${f}')">${f === "Lesionado" ? "Lesionados" : f}</span>`).join("")}</div>
+     ${tabla([["Jugador"], ["Estado"], ["Lesión", "hide-m"]], lista.map(j => { const s = ST.estado[j.id]; return `<tr class="click fila-est" data-n="${esc(norm(j.nombre + " " + j.apellido + " " + (j.puesto || "")))}" onclick="ir('ficha','${j.id}')"><td>${jugCell(j.id)}</td><td><span class="dot" style="--c:${EC[s.e]}">${s.e}</span></td><td class="hide-m muted">${s.l ? esc(s.l.zona + " · " + s.l.tipo) : ""}</td></tr>`; }), ST.jug.length ? "Ningún jugador con ese filtro." : "Todavía no hay jugadores. Cargalos desde Plantel.")}
     </div>
     <div class="col">
      <div class="card"><h2>Alertas</h2>${alertas.length ? alertas.map(a => `<div class="alerta" style="--c:${a[0]}"><div class="ic">${a[1]}</div><div><b>${esc(a[2])}</b><small>${esc(a[3])}</small></div></div>`).join("") : `<div class="vacio">Sin alertas.</div>`}</div>
@@ -620,8 +635,8 @@ VISTAS.plantel = async v => {
   const fil = ST._filtroPlantel || "Todos";
   window._fp = f => { ST._filtroPlantel = f; render(); };
   const lista = ST.jug.filter(j => fil === "Inactivos" ? !j.activo : j.activo && (fil === "Todos" || j.grupo === fil));
-  v.innerHTML = `<div class="filtros">${["Todos", "Forwards", "Backs", "Inactivos"].map(f => `<span class="chip ${f === fil ? "on" : ""}" onclick="_fp('${f}')">${f}</span>`).join("")}</div>
-    ${lista.length ? `<div class="cards">${lista.map(j => { const s = ST.estado[j.id]; return `<div class="pcard" onclick="ir('ficha','${j.id}')"><div class="av">${esc(ini(j.id))}</div><div><b class="nm">${esc(j.nombre + " " + j.apellido)}${lesionado(j.id) ? CRUZ : ""}</b><small>${esc(j.puesto || "")}${j.grupo ? " · " + esc(j.grupo) : ""}</small><br><span class="dot" style="--c:${EC[s.e]}">${s.e}</span></div></div>`; }).join("")}</div>` : `<div class="card"><div class="vacio">${adm ? "Todavía no hay jugadores. Usá “+ Nuevo jugador” o “Importar lista”." : "Todavía no hay jugadores cargados."}</div></div>`}`;
+  v.innerHTML = `${buscador(".pcard", "Buscar por nombre, apellido o división…")}<div class="filtros">${["Todos", "Forwards", "Backs", "Inactivos"].map(f => `<span class="chip ${f === fil ? "on" : ""}" onclick="_fp('${f}')">${f}</span>`).join("")}</div>
+    ${lista.length ? `<div class="cards">${lista.map(j => { const s = ST.estado[j.id]; return `<div class="pcard" data-n="${esc(norm(j.nombre + " " + j.apellido + " " + (j.puesto || "") + " " + (j.grupo || "")))}" onclick="ir('ficha','${j.id}')"><div class="av">${esc(ini(j.id))}</div><div><b class="nm">${esc(j.nombre + " " + j.apellido)}${lesionado(j.id) ? CRUZ : ""}</b><small>${esc([j.puesto, j.grupo].filter(Boolean).join(" · "))}</small><br><span class="dot" style="--c:${EC[s.e]}">${s.e}</span></div></div>`; }).join("")}</div>` : `<div class="card"><div class="vacio">${adm ? "Todavía no hay jugadores. Usá “+ Nuevo jugador” o “Importar lista”." : "Todavía no hay jugadores cargados."}</div></div>`}`;
 };
 function editarJugador(id) {
   const j = id ? ST.jugMap[id] : {};
