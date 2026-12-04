@@ -218,6 +218,45 @@ tr.click{cursor:pointer}
 .buscador{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .buscador input{max-width:420px;padding-left:36px;background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 fill=%27none%27 stroke=%27%239aa6bf%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2711%27 cy=%2711%27 r=%277%27/%3E%3Cpath d=%27m20 20-3.5-3.5%27/%3E%3C/svg%3E") no-repeat 12px center}
 .buscador span{white-space:nowrap;font-size:12px}
+
+/* Registro del jugador */
+.login .box.reg{max-width:600px}
+.reg-pasos{display:flex;gap:6px;margin:0 0 20px}
+.reg-pasos div{flex:1;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--txt2);padding-bottom:10px;border-bottom:3px solid var(--borde)}
+.reg-pasos span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--borde);font-size:12px;flex-shrink:0}
+.reg-pasos .on{color:var(--txt);border-color:var(--rojo)}.reg-pasos .on span{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.reg-pasos .hecho{border-color:var(--verde)}.reg-pasos .hecho span{background:var(--verde);border-color:var(--verde);color:#fff}
+.foto-prev{width:170px;height:170px;border-radius:50%;margin:0 auto 16px;background:var(--azul);display:grid;place-items:center;overflow:hidden;border:4px solid var(--panel2);box-shadow:0 0 0 2px var(--borde)}
+.foto-prev img{width:100%;height:100%;object-fit:cover}.foto-prev span{color:#fff;font-size:52px;font-weight:800}
+.foto-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.foto-btns .btn{cursor:pointer}
+.prev-lista{border:1px solid var(--borde);border-radius:12px;padding:2px 12px;margin-bottom:12px}
+.prev-form{border:1px dashed var(--borde);border-radius:12px;padding:12px;margin-bottom:6px}
+.prev-form summary{cursor:pointer;font-weight:700;font-size:14px;color:#4f7dff}
+.prev-form[open] summary{margin-bottom:12px}
+.ficha-top{display:flex;gap:18px;align-items:center}
+.av.grande{width:96px;height:96px;font-size:30px;flex-shrink:0}
+.ficha-datos{flex:1;min-width:0}
+.ficha-grid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 28px;margin-top:8px;justify-content:start}
+.ficha-grid small{display:block;font-size:11px;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px}
+.ficha-grid b{font-size:15px}
+@media(max-width:900px){.ficha-grid{grid-template-columns:1fr 1fr}.av.grande{width:72px;height:72px}.reg-pasos div{font-size:0;gap:0;justify-content:center}.reg-pasos span{font-size:12px}}
+
+/* Formulario de lesión del jugador */
+.lj-paso{margin-bottom:14px}
+.lj-paso>b{display:block;font-size:14px;margin-bottom:8px}
+.tg{display:flex;gap:8px;flex-wrap:wrap}
+.tg button{flex:1;min-width:110px;border:1px solid var(--borde);background:var(--panel2);color:var(--txt);border-radius:12px;padding:12px 10px;font-weight:700;font-size:14px;cursor:pointer}
+.tg button.on{background:var(--azul);border-color:#4f7dff;color:#fff;box-shadow:0 0 0 2px #4f7dff55}
+
+/* Versión de prueba */
+.demo-cinta{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:40;background:#f5b800;color:#1a1300;font-size:11px;font-weight:800;letter-spacing:.5px;padding:4px 10px 5px;border-radius:0 0 10px 10px;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.demo-cinta button{background:#1a1300;color:#f5b800;border:0;border-radius:6px;font-size:11px;font-weight:700;padding:2px 8px;cursor:pointer}
+.demo-box{border:2px dashed #f5b800;border-radius:14px;padding:14px;margin-bottom:18px;display:flex;flex-direction:column;gap:8px}
+.demo-box b{font-size:15px}.demo-box p{font-size:13px;color:var(--txt2);line-height:1.5}
+@media(max-width:900px){.demo-cinta{font-size:10px;padding:3px 8px 4px}}
+body:has(.demo-cinta) .login{padding-top:34px}
+
+@media(max-width:900px){.row{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -253,6 +292,8 @@ const esc = v => v == null ? "" : String(v).replace(/[&<>"']/g, c => ({ "&": "&a
 const hoy = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const sumarDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const diasEntre = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+const cambiarURL = u => { try { history.replaceState(null, "", u); } catch (e) { } };
+const fechaLocal = ts => { const d = new Date(ts); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const fd = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(2, 4) : "—";
 const fdc = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : "—";
 const n1 = v => v == null || v === "" ? "—" : Number(v).toLocaleString("es-AR", { maximumFractionDigits: 1 });
@@ -317,7 +358,7 @@ const puede = (...r) => ST.perfil && (ST.perfil.rol === "admin" || r.includes(ST
 const nomJ = id => { const j = ST.jugMap[id]; return j ? j.nombre + " " + j.apellido : "—"; };
 const ini = id => { const j = ST.jugMap[id]; return j ? (j.nombre[0] || "") + (j.apellido[0] || "") : "?"; };
 const lesionado = id => (ST.estado[id] || {}).e === "Lesionado";
-const jugCell = id => { const j = ST.jugMap[id]; return `<div class="jug"><div class="av">${esc(ini(id))}</div><div><span class="nm">${esc(nomJ(id))}${lesionado(id) ? CRUZ : ""}</span><small>${esc(j ? j.puesto || j.grupo || "" : "")}</small></div></div>`; };
+const jugCell = id => { const j = ST.jugMap[id]; return `<div class="jug">${avatar(id)}<div><span class="nm">${esc(nomJ(id))}${lesionado(id) ? CRUZ : ""}</span><small>${esc(j ? j.puesto || j.grupo || "" : "")}</small></div></div>`; };
 const EC = { Disponible: "var(--verde)", "Recuperación": "var(--amarillo)", Lesionado: "var(--rojo)" };
 const optsJug = sel => ST.jug.filter(j => j.activo).map(j => `<option value="${j.id}" ${j.id === sel ? "selected" : ""}>${esc(j.apellido + ", " + j.nombre)}</option>`).join("");
 const kpi = (t, v, s, c) => `<div class="kpi" style="--c:${c}"><span>${esc(t)}</span><b>${v}</b><small>${s}</small></div>`;
@@ -349,7 +390,7 @@ function campo(f) {
   const v = f.v ?? "";
   let inp;
   if (f.t === "jug") inp = `<select name="${f.k}" required><option value="">Elegir jugador…</option>${optsJug(f.v)}</select>`;
-  else if (f.t === "sel") inp = `<select name="${f.k}" ${f.req ? "required" : ""}>${f.vacio ? `<option value="">${esc(f.vacio)}</option>` : ""}${f.o.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}" ${String(val) === String(v) ? "selected" : ""}>${esc(lab)}</option>`; }).join("")}</select>`;
+  else if (f.t === "sel") inp = `<select name="${f.k}" ${f.req ? "required" : ""}>${f.vacio ? `<option value="">${esc(f.vacio)}</option>` : ""}${v !== "" && !f.o.some(o => String(Array.isArray(o) ? o[0] : o) === String(v)) ? `<option selected>${esc(v)}</option>` : ""}${f.o.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}" ${String(val) === String(v) ? "selected" : ""}>${esc(lab)}</option>`; }).join("")}</select>`;
   else if (f.t === "area") inp = `<textarea name="${f.k}" rows="${f.rows || 3}" placeholder="${esc(f.ph || "")}">${esc(v)}</textarea>`;
   else inp = `<input name="${f.k}" type="${f.t || "text"}" ${f.t === "number" ? `step="${f.step || "any"}"` : ""} value="${esc(v)}" ${f.req ? "required" : ""} placeholder="${esc(f.ph || "")}" ${f.list ? `list="dl_${f.k}"` : ""}>${f.list ? `<datalist id="dl_${f.k}">${f.list.map(o => `<option value="${esc(o)}">`).join("")}</datalist>` : ""}`;
   return `<label class="f ${f.w2 ? "w2" : ""}">${esc(f.l)}${inp}</label>`;
@@ -435,12 +476,13 @@ function pantallaLogin(modo = "login", msg = "") {
     e.preventDefault(); const f = e.target;
     if (f.p1.value !== f.p2.value) return lm(["Las contraseñas no coinciden.", "err"]);
     const { error } = await sb.auth.updateUser({ password: f.p1.value });
-    if (error) lm([traducir(error.message), "err"]); else { history.replaceState(null, "", location.pathname); iniciar(); }
+    if (error) lm([traducir(error.message), "err"]); else { cambiarURL(location.pathname); iniciar(); }
   };
 }
 async function salir() { await sb.auth.signOut(); ST.perfil = null; pantallaLogin(); }
 function cuenta() {
   modal("Mi cuenta", `<p class="muted" style="margin-bottom:14px">${esc(ST.perfil.nombre)} · ${esc(ROLES[ST.perfil.rol])}<br>${esc(ST.user.email)}</p>
+    ${ST.perfil.rol === "jugador" ? `<button class="btn full" style="margin-bottom:16px" onclick="cerrarModal();registroJugador(1,true)">✏️ Actualizar mis datos, foto y lesiones previas</button>` : ""}
     <form id="cf"><label class="f">Contraseña nueva<input name="p1" type="password" minlength="8" required></label>
     <label class="f">Repetir contraseña<input name="p2" type="password" minlength="8" required></label>
     <div class="msg err" id="cmsg"></div>
@@ -502,6 +544,8 @@ async function iniciar() {
     ST.perfil = pf;
     ST.club = await q(sb.from("clubes").select("*").eq("id", pf.club_id).maybeSingle());
     await recargarJugadores();
+    await cargarFotos();
+    if (necesitaRegistro()) return registroJugador(1);
     await recargarEstado();
     armarLayout();
     const h = location.hash.slice(1).split("/");
@@ -558,7 +602,7 @@ function ir(k, arg) {
   if (!ks.includes(k)) k = "inicio";
   if (k !== ST.vista) ST._busq = "";
   ST.vista = k; ST.arg = arg || null;
-  history.replaceState(null, "", "#" + k + (arg ? "/" + arg : ""));
+  cambiarURL("#" + k + (arg ? "/" + arg : ""));
   document.querySelectorAll("[data-k]").forEach(a => a.classList.toggle("on", a.dataset.k === k || (k === "ficha" && a.dataset.k === "plantel")));
   render(); window.scrollTo(0, 0); actualizarBadge();
 }
@@ -636,7 +680,7 @@ VISTAS.plantel = async v => {
   window._fp = f => { ST._filtroPlantel = f; render(); };
   const lista = ST.jug.filter(j => fil === "Inactivos" ? !j.activo : j.activo && (fil === "Todos" || j.grupo === fil));
   v.innerHTML = `${buscador(".pcard", "Buscar por nombre, apellido o división…")}<div class="filtros">${["Todos", "Forwards", "Backs", "Inactivos"].map(f => `<span class="chip ${f === fil ? "on" : ""}" onclick="_fp('${f}')">${f}</span>`).join("")}</div>
-    ${lista.length ? `<div class="cards">${lista.map(j => { const s = ST.estado[j.id]; return `<div class="pcard" data-n="${esc(norm(j.nombre + " " + j.apellido + " " + (j.puesto || "") + " " + (j.grupo || "")))}" onclick="ir('ficha','${j.id}')"><div class="av">${esc(ini(j.id))}</div><div><b class="nm">${esc(j.nombre + " " + j.apellido)}${lesionado(j.id) ? CRUZ : ""}</b><small>${esc([j.puesto, j.grupo].filter(Boolean).join(" · "))}</small><br><span class="dot" style="--c:${EC[s.e]}">${s.e}</span></div></div>`; }).join("")}</div>` : `<div class="card"><div class="vacio">${adm ? "Todavía no hay jugadores. Usá “+ Nuevo jugador” o “Importar lista”." : "Todavía no hay jugadores cargados."}</div></div>`}`;
+    ${lista.length ? `<div class="cards">${lista.map(j => { const s = ST.estado[j.id]; return `<div class="pcard" data-n="${esc(norm(j.nombre + " " + j.apellido + " " + (j.puesto || "") + " " + (j.grupo || "") + " " + (j.division || "")))}" onclick="ir('ficha','${j.id}')">${avatar(j.id)}<div><b class="nm">${esc(j.nombre + " " + j.apellido)}${lesionado(j.id) ? CRUZ : ""}</b><small>${esc([j.puesto, j.division || j.grupo].filter(Boolean).join(" · "))}</small><br><span class="dot" style="--c:${EC[s.e]}">${s.e}</span></div></div>`; }).join("")}</div>` : `<div class="card"><div class="vacio">${adm ? "Todavía no hay jugadores. Usá “+ Nuevo jugador” o “Importar lista”." : "Todavía no hay jugadores cargados."}</div></div>`}`;
 };
 function editarJugador(id) {
   const j = id ? ST.jugMap[id] : {};
@@ -644,6 +688,8 @@ function editarJugador(id) {
     { k: "nombre", l: "Nombre", req: 1, v: j.nombre }, { k: "apellido", l: "Apellido", req: 1, v: j.apellido },
     { k: "puesto", l: "Puesto", v: j.puesto, list: ["Pilar", "Hooker", "Segunda línea", "Ala", "Octavo", "Medio scrum", "Apertura", "Centro", "Wing", "Fullback"] },
     { k: "grupo", l: "Grupo", t: "sel", o: ["Forwards", "Backs"], vacio: "—", v: j.grupo },
+    { k: "division", l: "División", t: "sel", o: DIVISIONES, vacio: "—", v: j.division },
+    { k: "altura_cm", l: "Altura (cm)", t: "number", step: 1, v: j.altura_cm }, { k: "peso_kg", l: "Peso (kg)", t: "number", step: "0.1", v: j.peso_kg },
     { k: "fecha_nac", l: "Fecha de nacimiento", t: "date", v: j.fecha_nac }, { k: "email", l: "Email", t: "email", v: j.email },
     ...(id ? [{ k: "activo", l: "Estado", t: "sel", o: [["true", "Activo"], ["false", "Inactivo"]], v: String(j.activo) }] : [])
   ], async d => {
@@ -719,7 +765,7 @@ async function fichaJugador(v, id, propio) {
   const s = ST.estado[id] || { e: "Disponible" };
   encabezado(propio ? "inicio" : "plantel", propio ? "Hola, " + j.nombre : j.nombre + " " + j.apellido, (j.puesto || "") + (j.grupo ? " · " + j.grupo : "") + " · " + s.e,
     !propio && puede() ? `<button class="btn" onclick="editarJugador('${id}')">Editar jugador</button>` : !propio ? `<button class="btn" onclick="ir('plantel')">← Plantel</button>` : "");
-  const [les, altas, kine, ant, fza, gps, hid, wel] = await Promise.all([
+  const [les, altas, kine, ant, fza, gps, hid, wel, prev] = await Promise.all([
     q(sb.from("lesiones").select("*").eq("jugador_id", id).order("fecha", { ascending: false })),
     q(sb.from("altas").select("*").eq("jugador_id", id).order("fecha", { ascending: false })),
     q(sb.from("kine_sesiones").select("*").eq("jugador_id", id).order("fecha", { ascending: false }).limit(10)),
@@ -727,14 +773,22 @@ async function fichaJugador(v, id, propio) {
     q(sb.from("fuerza_tests").select("*").eq("jugador_id", id).order("fecha")),
     q(sb.from("gps").select("*").eq("jugador_id", id).order("fecha", { ascending: false }).limit(15)),
     q(sb.from("hidratacion").select("*").eq("jugador_id", id).order("fecha", { ascending: false }).limit(10)),
-    q(sb.from("wellness").select("*").eq("jugador_id", id).gte("fecha", sumarDias(hoy(), -27)).order("fecha"))
+    q(sb.from("wellness").select("*").eq("jugador_id", id).gte("fecha", sumarDias(hoy(), -27)).order("fecha")),
+    q(sb.from("lesiones_previas").select("*").eq("jugador_id", id).order("fecha", { ascending: false }))
   ]);
   const altaDe = lid => altas.filter(a => a.lesion_id === lid);
   const ua = ant[ant.length - 1], pa = ant[ant.length - 2];
   const tests = [...new Set(fza.map(f => f.test))];
   const wHoy = wel.find(w => w.fecha === hoy());
   const COL = ["#f59e0b", "#ED2939", "#0ea5e9", "#16a34a", "#8b5cf6", "#ec4899"];
+  const dato = (t, x) => `<div><small>${t}</small><b>${x}</b></div>`;
   v.innerHTML = `
+   <div class="card ficha-top">${avatar(id, "grande")}
+    <div class="ficha-datos">
+     <h2 style="margin:0"><span class="nm">${esc(j.nombre + " " + j.apellido)}${lesionado(id) ? CRUZ : ""}</span></h2>
+     <div class="ficha-grid">${dato("Posición", esc(j.puesto || "—"))}${dato("División", esc(j.division || "—"))}${dato("Altura", j.altura_cm ? n0(j.altura_cm) + " cm" : "—")}${dato("Peso declarado", j.peso_kg ? n1(j.peso_kg) + " kg" : "—")}</div>
+     ${propio ? `<button class="btn sm" style="margin-top:10px" onclick="registroJugador(1,true)">✏️ Actualizar mis datos y foto</button>` : !j.perfil_completo ? `<small class="muted">Todavía no completó su registro en la plataforma.</small>` : ""}
+    </div></div>
    <section class="kpis">
     ${kpi("Estado", s.e, s.l ? esc(s.l.zona + " · regreso " + fd(s.l.regreso_estimado)) : "Sin lesiones activas", EC[s.e])}
     ${kpi("Peso", ua ? n1(ua.peso) + " kg" : "—", ua ? "Medido el " + fd(ua.fecha) + (pa && pa.peso && ua.peso ? ` · ${ua.peso - pa.peso > 0 ? "+" : ""}${n1(ua.peso - pa.peso)} kg` : "") : "Sin mediciones", "#16a34a")}
@@ -751,6 +805,9 @@ async function fichaJugador(v, id, propio) {
      ${tabla([["Fecha"], ["Etapa"], ["Tratamiento"]], kine.map(k => `<tr><td>${fd(k.fecha)}</td><td>${k.etapa ? `<span class="tag" style="--c:#8b5cf6">${k.etapa} · ${ETAPAS[k.etapa - 1]}</span>` : "—"}</td><td style="white-space:normal">${esc(k.tratamiento || "")}</td></tr>`), "Sin sesiones de kinesiología.")}
     </div>
    </section>
+   <div class="card"><h2>${propio ? "Mis lesiones cargadas" : "Lesiones declaradas por el jugador"} <small>${propio ? `<button class="btn sm pri" onclick="reportarLesion()">+ Cargar lesión</button>` : "Últimos 2 años"}</small></h2>
+    ${tabla([["Fecha"], ["Tipo"], ["Lesión"], ["Lado", "hide-m"], ["Dónde", "hide-m"], ["Cirugía"], ["Semanas fuera", "num"], ["Comentario", "hide-m"]], prev.map(p => `<tr><td>${fd(p.fecha)}</td><td>${p.categoria ? `<span class="tag" style="--c:${p.categoria === "Muscular" ? "#f59e0b" : "#8b5cf6"}">${esc(p.categoria)}</span>` : "—"}</td><td><b>${esc(p.zona)}</b><br><small class="muted">${esc(p.tipo)}</small></td><td class="hide-m">${esc(p.lado === "Bilateral" ? "Ambos" : p.lado || "—")}</td><td class="hide-m">${esc(p.contexto || "—")}</td><td>${p.cirugia ? `<span class="tag" style="--c:var(--rojo)">Sí</span>` : "No"}</td><td class="num">${p.semanas_fuera ?? "—"}</td><td class="hide-m" style="white-space:normal">${esc(p.observaciones || "")}</td></tr>`), j.perfil_completo ? "Declaró que no tuvo lesiones en los últimos 2 años." : "Todavía no completó su historial.")}
+   </div>
    <section class="grid2">
     <div class="card"><h2>Fuerza <small>Evolución de los tests</small></h2>
      ${tests.length ? lineasFuerza(fza, tests, COL) : `<div class="vacio">Sin tests de fuerza.</div>`}
@@ -785,7 +842,11 @@ VISTAS.medica = async v => {
   const pm = puede("medico"), ph = puede("medico", "nutricionista", "pf");
   encabezado("medica", "Médica", "Lesiones, altas médicas e hidratación",
     (ph ? `<button class="btn" onclick="formHidratacion()">+ Peso pre y post</button>` : "") + (pm ? `<button class="btn pri" onclick="formLesion()">+ Nueva lesión</button>` : ""));
-  const hid = await q(sb.from("hidratacion").select("*").order("fecha", { ascending: false }).limit(300));
+  const [hid, rep] = await Promise.all([
+    q(sb.from("hidratacion").select("*").order("fecha", { ascending: false }).limit(300)),
+    q(sb.from("lesiones_previas").select("*").gte("created_at", new Date(Date.now() - 30 * 864e5).toISOString()).order("created_at", { ascending: false }))
+  ]);
+  ST._reportes = rep;
   const anio = hoy().slice(0, 4), lesAnio = ST.les.filter(l => l.fecha.startsWith(anio));
   const zonas = {}; lesAnio.forEach(l => zonas[l.zona] = (zonas[l.zona] || 0) + 1);
   const zs = Object.entries(zonas).sort((a, b) => b[1] - a[1]);
@@ -808,6 +869,8 @@ VISTAS.medica = async v => {
     ${tabla([["Jugador"], ["Zona"], ["Tipo de lesión"], ["Ocurrió en"], ["Fecha"], ["Días est.", "num"], ["Regreso est."], ["Gravedad"], [""]],
     ST.activas.slice().sort((a, b) => (a.regreso_estimado || "9").localeCompare(b.regreso_estimado || "9")).map(l => `<tr><td>${jugCell(l.jugador_id)}</td><td>${esc(l.zona)}</td><td>${esc(l.tipo)}</td><td>${esc(l.contexto)}</td><td>${fd(l.fecha)}</td><td class="num">${l.dias_estimados ?? "—"}</td><td><b>${fd(l.regreso_estimado)}</b></td><td>${l.gravedad ? `<span class="tag" style="--c:${GC[l.gravedad]}">${l.gravedad}</span>` : "—"}</td><td>${pm ? `<button class="btn sm" onclick="formLesion('${l.id}')">Editar</button> <button class="btn sm az" onclick="formAlta('${l.id}','Medica')">Dar alta</button>` : ""}</td></tr>`), "No hay lesiones activas.")}
    </div>
+   ${rep.length ? `<div class="card" style="border-color:color-mix(in srgb,#f59e0b 50%,var(--borde))"><h2>Cargadas por los jugadores <small>Últimos 30 días · ${rep.length}</small></h2>
+    ${rep.map(p => `<div class="row"><div style="display:flex;gap:10px;align-items:center">${avatar(p.jugador_id)}<div><b>${esc(nomJ(p.jugador_id))}</b> <small class="muted">cargó ${fd(fechaLocal(p.created_at))}</small><br><span style="font-size:13px">${lesionJugTxt(p)}</span></div></div>${pm ? `<button class="btn sm az" onclick="registrarReporte('${p.id}')">Registrar como lesión</button>` : ""}</div>`).join("")}</div>` : ""}
    <section class="grid2">
     <div class="card"><h2>Lesiones por zona <small>Temporada ${anio}</small></h2>${barras(zs, "#ED2939", zs.length ? zs[0][1] : 0)}</div>
     <div class="card"><h2>Últimas altas médicas</h2>${altasMed.length ? altasMed.map(a => { const l = ST.les.find(x => x.id === a.lesion_id); return `<div class="row"><div><b>${esc(nomJ(a.jugador_id))}</b><br><small>${l ? esc(l.zona + " · " + l.tipo) + " · " + Math.max(0, diasEntre(l.fecha, a.fecha)) + " días" : ""}</small></div><span class="tag" style="--c:var(--verde)">Alta ${fdc(a.fecha)}</span></div>`; }).join("") : `<div class="vacio">Sin altas registradas.</div>`}</div>
@@ -824,8 +887,8 @@ VISTAS.medica = async v => {
     <div class="leg" style="margin-top:12px"><span style="--c:var(--verde)"><i></i>Menos de 1%</span><span style="--c:var(--amarillo)"><i></i>1 a 2%</span><span style="--c:var(--rojo)"><i></i>Más de 2%</span><span>Cada kg perdido ≈ 1 L de líquido · Reponer = pérdida × 1,5</span></div>
    </div>`;
 };
-function formLesion(id) {
-  const l = id ? ST.les.find(x => x.id === id) : {};
+function formLesion(id, pre) {
+  const l = id ? ST.les.find(x => x.id === id) : (pre || {});
   formulario(id ? "Editar lesión" : "Nueva lesión", [
     { k: "jugador_id", l: "Jugador", t: "jug", v: l.jugador_id, w2: 1 },
     { k: "fecha", l: "Fecha de la lesión", t: "date", req: 1, v: l.fecha || hoy() },
@@ -1435,7 +1498,8 @@ async function estadoPush() {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "no_soportado";
   if (Notification.permission === "denied") return "bloqueado";
   try {
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 3000))]);
+    if (!reg) return "no_soportado";
     const sub = await reg.pushManager.getSubscription();
     return sub ? "activo" : "inactivo";
   } catch (e) { return "inactivo"; }
@@ -1483,6 +1547,213 @@ function avisoPush() {
   return `<div class="card push-card" id="avisoPush" style="display:none"></div>`;
 }
 
+
+/* ---------- REGISTRO DEL JUGADOR (primera vez) Y FOTOS ---------- */
+const POSICIONES = ["Pilar izquierdo", "Hooker", "Pilar derecho", "Segunda línea", "Ala", "Octavo", "Medio scrum", "Apertura", "Centro", "Wing", "Fullback"];
+const DIVISIONES = ["Primera", "Intermedia", "Pre A", "Pre B", "Pre C", "Pre D"];
+const TIPOS_PREVIAS = ["Desgarro", "Contractura", "Esguince", "Luxación", "Fractura", "Rotura de ligamento (LCA u otro)", "Lesión de menisco", "Contusión / golpe", "Conmoción cerebral", "Tendinitis / tendinopatía", "Pubalgia", "Otra"];
+
+/* Fotos: URLs firmadas (la carpeta es privada) */
+async function cargarFotos() {
+  ST.fotos = ST.fotos || {};
+  const paths = ST.jug.filter(j => j.foto).map(j => j.foto);
+  if (!paths.length) return;
+  try {
+    const { data } = await sb.storage.from("fotos").createSignedUrls(paths, 60 * 60 * 6);
+    (data || []).forEach(d => { if (d.signedUrl) ST.fotos[d.path.split(".")[0]] = d.signedUrl; });
+  } catch (e) { console.warn("fotos", e); }
+}
+function avatar(id, cls = "") {
+  const u = ST.fotos && ST.fotos[id];
+  return u ? `<div class="av ${cls}" style="background:var(--panel2);padding:0;overflow:hidden"><img src="${esc(u)}" alt="" style="width:100%;height:100%;object-fit:cover"></div>` : `<div class="av ${cls}">${esc(ini(id))}</div>`;
+}
+/* Achica la imagen a un cuadrado de 512 px antes de subirla */
+async function prepararFoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = url; });
+    const lado = Math.min(img.naturalWidth, img.naturalHeight), T = 512;
+    const c = document.createElement("canvas"); c.width = c.height = T;
+    c.getContext("2d").drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, T, T);
+    return await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function necesitaRegistro() {
+  if (!ST.perfil || ST.perfil.rol !== "jugador") return false;
+  const j = ST.jugMap[ST.perfil.jugador_id];
+  return j && !j.perfil_completo;
+}
+
+async function registroJugador(paso = 1, editando = false) {
+  const jid = ST.perfil.jugador_id, j = ST.jugMap[jid] || {};
+  ST._reg = ST._reg || {};
+  const R = ST._reg;
+  const barra = `<div class="reg-pasos">${["Mis datos", "Mi foto", "Lesiones"].map((t, i) => `<div class="${i + 1 < paso ? "hecho" : i + 1 === paso ? "on" : ""}"><span>${i + 1 < paso ? "✓" : i + 1}</span>${t}</div>`).join("")}</div>`;
+  const marco = cuerpo => `<div class="login"><div class="box reg">
+    <div class="brand">${FLAG}<div><h1>${editando ? "Mis datos" : "¡Bienvenido a DEPO!"}</h1><p>${editando ? "Actualizá tu información" : "Completá tu ficha para empezar · 2 minutos"}</p></div></div>
+    ${barra}${cuerpo}</div></div><div id="toast"></div>`;
+  const app = document.getElementById("app");
+
+  if (paso === 1) {
+    app.innerHTML = marco(`
+      <form id="rg1"><div class="fgrid">
+        <label class="f">Nombre<input name="nombre" required value="${esc(R.nombre ?? j.nombre ?? "")}" autocomplete="given-name"></label>
+        <label class="f">Apellido<input name="apellido" required value="${esc(R.apellido ?? j.apellido ?? "")}" autocomplete="family-name"></label>
+        <label class="f">Peso (kg)<input name="peso" type="number" step="0.1" min="40" max="200" inputmode="decimal" required value="${esc(R.peso ?? j.peso_kg ?? "")}" placeholder="Ej: 92.5"></label>
+        <label class="f">Altura (cm)<input name="altura" type="number" step="1" min="140" max="230" inputmode="numeric" required value="${esc(R.altura ?? j.altura_cm ?? "")}" placeholder="Ej: 183"></label>
+        <label class="f">Posición<select name="puesto" required><option value="">Elegí…</option>${POSICIONES.map(p => `<option ${p === (R.puesto ?? j.puesto) ? "selected" : ""}>${p}</option>`).join("")}</select></label>
+        <label class="f">División<select name="division" required><option value="">Elegí…</option>${DIVISIONES.map(d => `<option ${d === (R.division ?? j.division) ? "selected" : ""}>${d}</option>`).join("")}</select></label>
+      </div><div class="msg err" id="rmsg"></div>
+      <div class="acts">${editando ? `<button type="button" class="btn" onclick="iniciar()">Cancelar</button>` : `<button type="button" class="btn" onclick="salir()">Salir</button>`}<button class="btn pri">Siguiente →</button></div></form>`);
+    $("#rg1").onsubmit = async e => {
+      e.preventDefault(); const f = e.target;
+      Object.assign(R, { nombre: f.nombre.value.trim(), apellido: f.apellido.value.trim(), peso: num(f.peso.value), altura: num(f.altura.value), puesto: f.puesto.value, division: f.division.value });
+      const { error } = await sb.rpc("completar_perfil", { p_nombre: R.nombre, p_apellido: R.apellido, p_peso: R.peso, p_altura: R.altura, p_puesto: R.puesto, p_division: R.division, p_foto: null, p_terminar: false });
+      if (error) return $("#rmsg").textContent = traducir(error.message);
+      registroJugador(2, editando);
+    };
+    return;
+  }
+
+  if (paso === 2) {
+    const actual = R.fotoUrl || (ST.fotos && ST.fotos[jid]);
+    app.innerHTML = marco(`
+      <p class="muted" style="margin-bottom:14px;line-height:1.6">Una foto de frente, con buena luz, para que el staff te reconozca.</p>
+      <div class="foto-prev" id="fprev">${actual ? `<img src="${esc(actual)}" alt="">` : `<span>${esc((R.nombre || j.nombre || "?")[0] + (R.apellido || j.apellido || "?")[0])}</span>`}</div>
+      <div class="foto-btns">
+        <label class="btn">📷 Sacar foto<input type="file" accept="image/*" capture="user" hidden onchange="_subirFoto(this)"></label>
+        <label class="btn">🖼 Elegir de la galería<input type="file" accept="image/*" hidden onchange="_subirFoto(this)"></label>
+      </div>
+      <div class="msg" id="rmsg"></div>
+      <div class="acts"><button type="button" class="btn" onclick="registroJugador(1,${editando})">← Atrás</button><button type="button" class="btn" onclick="registroJugador(3,${editando})">${actual ? "Siguiente →" : "Más tarde"}</button>${actual ? "" : `<button type="button" class="btn pri" disabled>Siguiente →</button>`}</div>`);
+    window._subirFoto = async inp => {
+      const file = inp.files[0]; if (!file) return;
+      const m = $("#rmsg"); m.className = "msg"; m.textContent = "Subiendo foto…";
+      try {
+        const blob = await prepararFoto(file);
+        const path = jid + ".jpg";
+        const { error } = await sb.storage.from("fotos").upload(path, blob, { upsert: true, contentType: "image/jpeg", cacheControl: "60" });
+        if (error) throw error;
+        await sb.rpc("completar_perfil", { p_nombre: R.nombre || j.nombre, p_apellido: R.apellido || j.apellido, p_peso: R.peso ?? j.peso_kg, p_altura: R.altura ?? j.altura_cm, p_puesto: R.puesto || j.puesto, p_division: R.division || j.division, p_foto: path, p_terminar: false });
+        R.fotoUrl = URL.createObjectURL(blob);
+        ST.fotos = ST.fotos || {}; ST.fotos[jid] = R.fotoUrl;
+        toast("Foto guardada ✓");
+        registroJugador(2, editando);
+      } catch (e) { m.className = "msg err"; m.textContent = "No se pudo subir la foto: " + traducir(e.message || String(e)); }
+    };
+    return;
+  }
+
+  // Paso 3: lesiones de los últimos 2 años
+  const previas = await q(sb.from("lesiones_previas").select("*").eq("jugador_id", jid).order("fecha", { ascending: false }));
+  const hoyM = hoy().slice(0, 7), minM = sumarDias(hoy(), -730).slice(0, 7);
+  const mesTxt = f => { const d = new Date(f + "T12:00:00"); const t = d.toLocaleDateString("es-AR", { month: "long", year: "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+  app.innerHTML = marco(`
+    <p class="muted" style="margin-bottom:12px;line-height:1.6">Contanos las lesiones que tuviste en los <b>últimos 2 años</b> (desde ${mesTxt(minM + "-01").toLowerCase()}), en el club o afuera. Le sirve al cuerpo médico para cuidarte mejor.</p>
+    ${previas.length ? `<div class="prev-lista">${previas.map(p => `<div class="row"><div>${lesionJugTxt(p)}</div><button class="btn sm" onclick="_quitarPrevia('${p.id}')">Quitar</button></div>`).join("")}</div>` : ""}
+    <details class="prev-form" ${previas.length ? "" : "open"}><summary>+ Agregar una lesión</summary>
+      ${formLesionJugadorHTML("rg3", sumarDias(hoy(), -730))}
+    </details>
+    <div class="msg err" id="rmsg"></div>
+    <div class="acts">
+      <button type="button" class="btn" onclick="registroJugador(2,${editando})">← Atrás</button>
+      ${previas.length ? `<button type="button" class="btn pri" onclick="_terminar()">Terminar ✓</button>` : `<button type="button" class="btn pri" onclick="_terminar(true)">No tuve lesiones · Terminar</button>`}
+    </div>`);
+  activarFormLesionJugador($("#rg3"), jid, () => registroJugador(3, editando));
+  window._quitarPrevia = async id => { const { error } = await sb.from("lesiones_previas").delete().eq("id", id); if (error) return toast(traducir(error.message), true); registroJugador(3, editando); };
+  window._terminar = async (sinLesiones) => {
+    if (sinLesiones && !window.confirm("¿Confirmás que no tuviste lesiones en los últimos 2 años?")) return;
+    const jj = ST.jugMap[jid] || {};
+    const { error } = await sb.rpc("completar_perfil", { p_nombre: R.nombre || jj.nombre, p_apellido: R.apellido || jj.apellido, p_peso: R.peso ?? jj.peso_kg, p_altura: R.altura ?? jj.altura_cm, p_puesto: R.puesto || jj.puesto, p_division: R.division || jj.division, p_foto: null, p_terminar: true });
+    if (error) return $("#rmsg").textContent = traducir(error.message);
+    ST._reg = null;
+    toast(editando ? "Datos actualizados ✓" : "¡Listo! Ya podés usar la plataforma ✓");
+    iniciar();
+  };
+}
+
+
+/* ---------- LESIONES CARGADAS POR EL JUGADOR (articular / muscular) ---------- */
+const LJ = {
+  Muscular: {
+    zonaLabel: "Grupo muscular",
+    zonas: ["Isquiotibiales", "Cuádriceps", "Aductores", "Gemelos / pantorrilla", "Glúteos", "Flexores de cadera (psoas)", "Abdominales", "Lumbares", "Dorsales", "Pectoral", "Deltoides / manguito rotador", "Bíceps", "Tríceps", "Antebrazo", "Trapecio / cuello", "Otro"],
+    tipos: ["Contractura", "Desgarro grado I", "Desgarro grado II", "Desgarro grado III", "Contusión / golpe", "Tendinopatía", "Calambre / sobrecarga", "Otra"]
+  },
+  Articular: {
+    zonaLabel: "Articulación",
+    zonas: ["Tobillo", "Rodilla", "Cadera", "Hombro", "Acromioclavicular", "Codo", "Muñeca", "Mano / dedos", "Pie / dedos", "Columna cervical", "Columna lumbar", "Pubis", "Otra"],
+    tipos: ["Esguince", "Luxación", "Subluxación", "Rotura de ligamento (LCA u otro)", "Lesión de menisco", "Fractura", "Contusión / golpe", "Tendinopatía", "Otra"]
+  }
+};
+const LJ_CTX = ["Entrenamiento", "Partido", "Fuera del club"];
+const LJ_LADO = [["Izquierdo", "Izquierdo"], ["Derecho", "Derecho"], ["Bilateral", "Ambos"], ["No aplica", "No aplica"]];
+
+function tgl(name, opts, val) {
+  return `<div class="tg" data-name="${name}">${opts.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<button type="button" data-v="${esc(v)}" class="${v === val ? "on" : ""}">${t}</button>`; }).join("")}</div><input type="hidden" name="${name}" value="${esc(val || "")}">`;
+}
+function formLesionJugadorHTML(id, minFecha) {
+  return `<form id="${id}" class="lj">
+    <div class="lj-paso"><b>1. ¿Qué tipo de lesión fue?</b>${tgl("categoria", [["Muscular", "💪 Muscular"], ["Articular", "🦴 Articular"]])}</div>
+    <div class="lj-paso"><b>2. ¿Dónde pasó?</b>${tgl("contexto", [["Entrenamiento", "🏉 Entrenamiento"], ["Partido", "🏟️ Partido"], ["Fuera del club", "🏠 Fuera del club"]])}</div>
+    <div class="lj-paso lj-dep" style="display:none"><b class="lj-zona-lbl">3. ¿Qué zona?</b>
+      <select name="zona" required><option value="">Elegí…</option></select></div>
+    <div class="lj-paso lj-dep" style="display:none"><b>4. ¿De qué lado?</b>${tgl("lado", LJ_LADO)}</div>
+    <div class="lj-paso lj-dep" style="display:none"><b>5. ¿Qué lesión fue?</b><select name="tipo" required><option value="">Elegí…</option></select></div>
+    <div class="lj-paso lj-dep fgrid" style="display:none">
+      <label class="f">Fecha (aproximada si no te acordás)<input name="fecha" type="date" min="${minFecha}" max="${hoy()}" required></label>
+      <label class="f">¿Te operaron?<select name="cirugia"><option value="false">No</option><option value="true">Sí</option></select></label>
+      <label class="f">Semanas sin jugar (aprox.)<input name="semanas" type="number" min="0" max="104" step="1" inputmode="numeric" placeholder="Ej: 3"></label>
+      <label class="f">Comentario (opcional)<input name="obs" placeholder="Ej: fue en un tackle"></label>
+    </div>
+    <div class="msg err lj-msg"></div>
+    <div class="acts" style="margin-top:4px"><button class="btn az">Guardar lesión</button></div>
+  </form>`;
+}
+function activarFormLesionJugador(f, jid, onSaved) {
+  f.querySelectorAll(".tg").forEach(g => g.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    f.elements[g.dataset.name].value = b.dataset.v;
+    if (g.dataset.name === "categoria") {
+      const C = LJ[b.dataset.v];
+      f.querySelector(".lj-zona-lbl").textContent = "3. " + C.zonaLabel;
+      f.zona.innerHTML = `<option value="">Elegí…</option>` + C.zonas.map(z => `<option>${z}</option>`).join("");
+      f.tipo.innerHTML = `<option value="">Elegí…</option>` + C.tipos.map(t => `<option>${t}</option>`).join("");
+      f.querySelectorAll(".lj-dep").forEach(d => d.style.display = "");
+    }
+  }));
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const m = f.querySelector(".lj-msg"), v = k => f.elements[k].value;
+    const falta = [["categoria", "si fue muscular o articular"], ["contexto", "dónde pasó"], ["zona", "la zona"], ["lado", "el lado"], ["tipo", "qué lesión fue"], ["fecha", "la fecha"]].find(([k]) => !v(k));
+    if (falta) return m.textContent = "Falta elegir " + falta[1] + ".";
+    const b = f.querySelector("button.az"); b.disabled = true; b.textContent = "Guardando…";
+    const { error } = await sb.from("lesiones_previas").insert({
+      jugador_id: jid, categoria: v("categoria"), contexto: v("contexto"), zona: v("zona"), lado: v("lado"), tipo: v("tipo"),
+      fecha: v("fecha"), cirugia: v("cirugia") === "true", semanas_fuera: num(v("semanas")), observaciones: v("obs").trim() || null
+    });
+    if (error) { m.textContent = traducir(error.message); b.disabled = false; b.textContent = "Guardar lesión"; return; }
+    toast("Lesión guardada ✓"); onSaved && onSaved();
+  };
+}
+const ladoTxt = l => !l || l === "No aplica" ? "" : l === "Bilateral" ? " (ambos lados)" : " " + l.toLowerCase();
+function lesionJugTxt(p) {
+  return `<b>${p.categoria === "Articular" ? "🦴" : p.categoria === "Muscular" ? "💪" : ""} ${esc(p.zona)}${esc(ladoTxt(p.lado))} · ${esc(p.tipo)}</b><br><small>${fd(p.fecha)}${p.contexto ? " · " + esc(p.contexto.toLowerCase()) : ""}${p.semanas_fuera != null ? " · " + p.semanas_fuera + " sem. sin jugar" : ""}${p.cirugia ? " · con cirugía" : ""}</small>`;
+}
+/* El jugador reporta una lesión desde "Mi resumen" */
+function reportarLesion() {
+  const jid = ST.perfil.jugador_id;
+  modal("Cargar una lesión", formLesionJugadorHTML("rlj", sumarDias(hoy(), -730)));
+  activarFormLesionJugador($("#rlj"), jid, () => { cerrarModal(); render(); });
+}
+/* El médico pasa un reporte del jugador a lesión registrada */
+function registrarReporte(id) {
+  const p = (ST._reportes || []).find(x => x.id === id); if (!p) return;
+  formLesion(null, { jugador_id: p.jugador_id, fecha: p.fecha, contexto: p.contexto === "Fuera del club" ? "Otro" : p.contexto, zona: p.zona, lado: p.lado, tipo: p.tipo, mecanismo: null, observaciones: `Reportada por el jugador (${p.categoria || ""})${p.observaciones ? ": " + p.observaciones : ""}`, dias_estimados: p.semanas_fuera != null ? p.semanas_fuera * 7 : null });
+}
+
 /* ---------- Inicio de la app ---------- */
 (async () => {
   const hash = location.hash;
@@ -1496,7 +1767,7 @@ function avisoPush() {
     if (data.session) return pantallaLogin("clave");
     return pantallaLogin("login", "El enlace venció o ya se usó. Pedí uno nuevo con “Olvidé mi contraseña”.");
   }
-  if (/error_description=/.test(hash)) { const m = decodeURIComponent((hash.match(/error_description=([^&]*)/) || [])[1] || "").replace(/\+/g, " "); history.replaceState(null, "", location.pathname); return pantallaLogin("login", "El enlace no es válido: " + m); }
+  if (/error_description=/.test(hash)) { const m = decodeURIComponent((hash.match(/error_description=([^&]*)/) || [])[1] || "").replace(/\+/g, " "); cambiarURL(location.pathname); return pantallaLogin("login", "El enlace no es válido: " + m); }
   iniciar();
 })();
 </script>
